@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TimeFlow – Minimal productivity and time tracker for Windows" />
+  <title>TimeFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+  <!-- ═══ Custom Title Bar ════════════════════════════════════════════════ -->
+  <header class="titlebar" id="titlebar">
+    <div class="titlebar-left">
+      <span class="app-icon">⏱</span>
+      <span class="app-name">TimeFlow</span>
+    </div>
+    <div class="titlebar-actions">
+      <button class="titlebar-btn" id="btn-settings" title="Settings" aria-label="Settings">⚙</button>
+      <button class="titlebar-btn" id="btn-mini-mode" title="Mini Mode" aria-label="Toggle Mini Mode">📌</button>
+      <button class="titlebar-btn" id="btn-maximize" title="Maximize" aria-label="Maximize">◻</button>
+      <button class="titlebar-btn titlebar-btn--minimize" id="btn-minimize" title="Minimize"
+        aria-label="Minimize">−</button>
+    </div>
+  </header>
+
+  <!-- ═══ Mini View (Circular Floating Mode) ════════════════════════════ -->
+  <div id="mini-view" class="mini-view" style="display: none;">
+    <!-- Drag handle (outer ring area) -->
+    <div class="mini-drag-handle"></div>
+
+    <!-- Progress Ring for Mini Mode -->
+    <svg class="mini-ring-svg" viewBox="0 0 100 100">
+      <circle class="mini-ring-track" cx="50" cy="50" r="48" />
+      <circle class="mini-ring-fill" cx="50" cy="50" r="48" id="mini-ring-progress" />
+    </svg>
+
+    <div class="mini-content">
+      <div class="mini-logo">⏱</div>
+      <div class="mini-timer" id="mini-timer-text">25:00</div>
+    </div>
+    <button class="mini-maximize" id="btn-maximize-mini" title="Maximize">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ═══ DB Status Banner (shown only on connect error) ══════════════════ -->
+  <div class="db-banner db-banner--error" id="db-banner" style="display:none">
+    ⚠ Cannot connect to MySQL. Start XAMPP and restart the app.
+  </div>
+
+  <!-- ═══ Timer Panel ══════════════════════════════════════════════════════ -->
+  <section class="timer-panel" id="timer-panel">
+
+    <!-- Selectors -->
+    <div class="selectors-row">
+      <div class="select-group">
+        <label class="select-label" for="select-project">Project</label>
+        <select class="custom-select" id="select-project">
+          <option value="">Select…</option>
+        </select>
+      </div>
+      <div class="select-group">
+        <label class="select-label" for="select-task">Task</label>
+        <select class="custom-select" id="select-task">
+          <option value="">Select…</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Timer Ring -->
+    <div class="timer-ring-wrapper">
+      <div class="timer-ring" id="timer-ring">
+        <svg class="timer-svg" viewBox="0 0 160 160" aria-hidden="true">
+          <circle class="ring-track" cx="80" cy="80" r="68" />
+          <circle class="ring-progress" cx="80" cy="80" r="68" id="ring-progress" />
+        </svg>
+        <div class="timer-core">
+          <div class="timer-display" id="timer-display" aria-live="polite">25:00</div>
+          <div class="timer-label" id="timer-label">READY</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode badge -->
+    <div class="mode-row">
+      <button class="mode-chip" id="mode-chip-work" data-mode="work" aria-pressed="true">🍅 Work</button>
+      <button class="mode-chip" id="mode-chip-break" data-mode="break" aria-pressed="false">☕ Break</button>
+      <label class="pomodoro-toggle" title="Pomodoro mode">
+        <input type="checkbox" id="toggle-pomodoro" aria-label="Pomodoro mode" />
+        <span class="pom-track"><span class="pom-thumb"></span></span>
+        <span class="pom-text">Pomodoro</span>
+      </label>
+    </div>
+
+    <!-- Controls -->
+    <div class="timer-controls">
+      <button class="ctrl-btn ctrl-reset" id="btn-reset" title="Reset timer" aria-label="Reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10" />
+          <path d="M3.51 15a9 9 0 1 0 .49-3.87" />
+        </svg>
+      </button>
+      <button class="ctrl-btn ctrl-play" id="btn-play" title="Start timer" aria-label="Start">
+        <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5,3 19,12 5,21" />
+        </svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+          <rect x="6" y="4" width="4" height="16" />
+          <rect x="14" y="4" width="4" height="16" />
+        </svg>
+      </button>
+      <button class="ctrl-btn ctrl-skip" id="btn-skip" title="Skip session" aria-label="Skip">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="5,4 15,12 5,20" />
+          <rect x="17" y="4" width="2" height="16" />
+        </svg>
+      </button>
+    </div>
+
+  </section>
+
+  <!-- ═══ Tab Nav ══════════════════════════════════════════════════════════ -->
+  <nav class="tab-nav" role="tablist" aria-label="App sections">
+    <button class="tab-btn active" data-tab="projects" id="tab-projects" role="tab" aria-selected="true"
+      aria-controls="pane-projects">Projects</button>
+    <button class="tab-btn" data-tab="tasks" id="tab-tasks" role="tab" aria-selected="false"
+      aria-controls="pane-tasks">Tasks</button>
+    <button class="tab-btn" data-tab="summary" id="tab-summary" role="tab" aria-selected="false"
+      aria-controls="pane-summary">Summary</button>
+  </nav>
+
+  <!-- ═══ Tab Panes ════════════════════════════════════════════════════════ -->
+  <main class="tab-content">
+
+    <!-- Projects Pane -->
+    <div class="tab-pane active" id="pane-projects" role="tabpanel" aria-labelledby="tab-projects">
+      <div class="pane-toolbar">
+        <span class="pane-title">Projects</span>
+        <button class="add-btn" id="btn-add-project" aria-label="Add project">+ New Project</button>
+      </div>
+      <ul class="item-list" id="projects-list" aria-label="Projects list">
+        <!-- populated by JS -->
+      </ul>
+      <div class="empty-state" id="empty-projects" style="display:none">
+        <div class="empty-icon">📁</div>
+        <p>No projects yet.<br />Create one to start tracking!</p>
+      </div>
+    </div>
+
+    <!-- Tasks Pane -->
+    <div class="tab-pane" id="pane-tasks" role="tabpanel" aria-labelledby="tab-tasks">
+      <div class="pane-toolbar">
+        <span class="pane-title">Tasks</span>
+        <button class="add-btn" id="btn-add-task" aria-label="Add task">+ New Task</button>
+      </div>
+      <div class="filter-row" role="group" aria-label="Filter tasks">
+        <button class="filter-btn active" data-filter="all" id="filter-all">All</button>
+        <button class="filter-btn" data-filter="todo" id="filter-todo">To Do</button>
+        <button class="filter-btn" data-filter="in_progress" id="filter-inprogress">In Progress</button>
+        <button class="filter-btn" data-filter="done" id="filter-done">Done</button>
+      </div>
+      <ul class="item-list" id="tasks-list" aria-label="Tasks list">
+        <!-- populated by JS -->
+      </ul>
+      <div class="empty-state" id="empty-tasks" style="display:none">
+        <div class="empty-icon">✅</div>
+        <p>No tasks found.</p>
+      </div>
+    </div>
+
+    <!-- Summary Pane -->
+    <div class="tab-pane" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary">
+      <div class="pane-toolbar">
+        <select class="custom-select custom-select--sm" id="select-period" aria-label="Period">
+          <option value="today">Today</option>
+          <option value="week">This Week</option>
+          <option value="month">This Month</option>
+          <option value="last3months">Last 3 Months</option>
+          <option value="year">This Year</option>
+        </select>
+        <button class="export-btn" id="btn-export-pdf" title="Export to PDF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          Export
+        </button>
+      </div>
+      <div class="filter-row" role="group" aria-label="Group summary">
+        <button class="filter-btn active" data-view="projects" id="sum-view-projects">By Projects</button>
+        <button class="filter-btn" data-view="tasks" id="sum-view-tasks">By Tasks</button>
+      </div>
+      <div class="summary-hero">
+        <div class="summary-total-label">Total Tracked</div>
+        <div class="summary-total-time" id="summary-total">0h 00m</div>
+      </div>
+
+      <!-- Graph Container -->
+      <div class="summary-graph-container" id="summary-graph-container">
+        <canvas id="summary-chart"></canvas>
+      </div>
+
+      <!-- Detail Sections -->
+      <div id="summary-details">
+        <div class="summary-section">
+          <div class="summary-section-header">
+            <span>Productivity Breakdown</span>
+            <small id="summary-view-type">by project</small>
+          </div>
+          <div id="summary-work-bars" class="summary-bars">
+            <!-- JS populated -->
+          </div>
+        </div>
+
+        <div class="summary-section">
+          <div class="summary-section-header" style="margin-top: 24px;">
+            <span>Recovery Statistics</span>
+            <small>rest & idle</small>
+          </div>
+          <div id="summary-rest-bars" class="summary-bars">
+            <!-- JS populated -->
+          </div>
+        </div>
+      </div>
+      <div class="empty-state" id="empty-summary" style="display:none">
+        <div class="empty-icon">📊</div>
+        <p>No time tracked yet for this period.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ═══ Modals ═══════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay" id="modal-overlay" aria-modal="true" role="dialog">
+
+    <!-- Project Modal -->
+    <div class="modal" id="modal-project">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-project-title">New Project</h2>
+        <button class="modal-close" data-close="modal-project" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-project-id" />
+        <div class="form-group">
+          <label class="form-label" for="input-project-name">Name</label>
+          <input class="form-input" type="text" id="input-project-name" placeholder="e.g. Client Website"
+            autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Color</label>
+          <div class="color-swatches" id="color-swatches" role="group" aria-label="Choose project color">
+            <button class="swatch active" data-color="#6ad314" style="--c:#6ad314" aria-label="Green"
+              aria-pressed="true"></button>
+            <button class="swatch" data-color="#f76a6a" style="--c:#f76a6a" aria-label="Red"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#6af7a7" style="--c:#6af7a7" aria-label="Green"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#f7a76a" style="--c:#f7a76a" aria-label="Orange"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#6ab4f7" style="--c:#6ab4f7" aria-label="Blue"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#f76adc" style="--c:#f76adc" aria-label="Pink"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#f7e76a" style="--c:#f7e76a" aria-label="Yellow"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#145dd3" style="--c:#145dd3" aria-label="Yellow"
+              aria-pressed="false"></button>
+            <button class="swatch" data-color="#ff3b3b" style="--c:#ff3b3b" aria-label="Yellow"
+              aria-pressed="false"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" data-close="modal-project">Cancel</button>
+        <button class="btn-save" id="btn-save-project">Save Project</button>
+      </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal" id="modal-task">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-task-title">New Task</h2>
+        <button class="modal-close" data-close="modal-task" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-task-id" />
+        <div class="form-group">
+          <label class="form-label" for="input-task-name">Task Name</label>
+          <input class="form-input" type="text" id="input-task-name" placeholder="e.g. Design homepage"
+            autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <div class="priority-btns" id="priority-btns" role="group" aria-label="Task priority">
+            <button class="prio-btn prio-low" data-priority="low" aria-pressed="false">Low</button>
+            <button class="prio-btn prio-med active" data-priority="medium" aria-pressed="true">Medium</button>
+            <button class="prio-btn prio-high" data-priority="high" aria-pressed="false">High</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-task-due">Due Date <span class="optional">(optional)</span></label>
+          <input class="form-input" type="date" id="input-task-due" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-task-project">Project</label>
+          <select class="custom-select" id="input-task-project">
+            <option value="">— Select Project —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-task-status">Status</label>
+          <select class="custom-select" id="input-task-status">
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" data-close="modal-task">Cancel</button>
+        <button class="btn-save" id="btn-save-task">Save Task</button>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="modal-settings">
+      <div class="modal-header">
+        <h2 class="modal-title">Settings</h2>
+        <button class="modal-close" data-close="modal-settings" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3 class="settings-section-title">🔔 Proactive Notifications</h3>
+          <div class="form-group form-group--row">
+            <label class="form-label" for="input-idle-mins">Idle Reminder</label>
+            <div class="num-input-group">
+              <input class="form-input form-input--num" type="number" id="input-idle-mins" min="1" max="120" value="20"
+                aria-label="Idle reminder minutes" />
+              <span class="unit">min</span>
+            </div>
+          </div>
+          <div class="setting-desc">Remind me to start tracking if I'm inactive for this long.</div>
+        </div>
+        <div class="settings-section">
+          <h3 class="settings-section-title">🍅 Pomodoro</h3>
+          <div class="form-group form-group--row">
+            <label class="form-label" for="input-work-mins">Work Duration</label>
+            <div class="num-input-group">
+              <input class="form-input form-input--num" type="number" id="input-work-mins" min="1" max="120" value="25"
+                aria-label="Work minutes" />
+              <span class="unit">min</span>
+            </div>
+          </div>
+          <div class="form-group form-group--row">
+            <label class="form-label" for="input-break-mins">Break Duration</label>
+            <div class="num-input-group">
+              <input class="form-input form-input--num" type="number" id="input-break-mins" min="1" max="60" value="5"
+                aria-label="Break minutes" />
+              <span class="unit">min</span>
+            </div>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3 class="settings-section-title">🪟 Window</h3>
+          <div class="form-group form-group--row">
+            <label class="form-label" for="toggle-always-on-top">Always on Top</label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-always-on-top" checked aria-label="Always on top" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+          <div class="form-group form-group--row">
+            <label class="form-label" for="toggle-sounds">Sound Effects</label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-sounds" checked aria-label="Enable sounds" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+        <div class="settings-section">
+          <h3 class="settings-section-title">🗄 Database (MySQL)</h3>
+          <div class="settings-info-box">
+            <p>Configure your MySQL connection settings below. If you don't have MySQL running, install <a href="https://www.apachefriends.org/" target="_blank">XAMPP</a> for local development.</p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="input-db-host">Host</label>
+            <input class="form-input" type="text" id="input-db-host" value="localhost" placeholder="e.g., localhost or 192.168.1.1" />
+          </div>
+          <div class="form-group form-group--row">
+            <div style="flex: 1;">
+              <label class="form-label" for="input-db-port">Port</label>
+              <input class="form-input" type="number" id="input-db-port" value="3306" min="1" max="65535" />
+            </div>
+            <div style="flex: 1; margin-left: 12px;">
+              <label class="form-label" for="input-db-name">Database Name</label>
+              <input class="form-input" type="text" id="input-db-name" value="timeflow" placeholder="e.g., timeflow" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="input-db-user">User</label>
+            <input class="form-input" type="text" id="input-db-user" value="root" placeholder="e.g., root or your username" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="input-db-password">Password</label>
+            <input class="form-input" type="password" id="input-db-password"
+              placeholder="(leave blank for XAMPP default)" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" data-close="modal-settings">Cancel</button>
+        <button class="btn-save" id="btn-save-settings">Save Settings</button>
+      </div>
+    </div>
+
+  </div><!-- /modal-overlay -->
+
+  <script src="app.js"></script>
+</body>
+
+</html>
