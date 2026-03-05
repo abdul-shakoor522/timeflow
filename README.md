@@ -87,13 +87,6 @@ A minimal, always-on-top Pomodoro timer for Windows with advanced time tracking,
    • Click Export PDF to download report
 ```
 
-## 📖 Documentation
-
-- **[User Guide](docs/USER_GUIDE.md)** - Detailed feature walkthrough
-- **[Architecture](docs/ARCHITECTURE.md)** - Technical design and code structure
-- **[Database Schema](docs/DATABASE.md)** - Data model and migrations
-- **[Development](docs/DEVELOPMENT.md)** - Setup for contributors
-
 ## 🏗️ Architecture
 
 ```
@@ -176,34 +169,6 @@ We welcome contributions! Here's how:
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
-## 📄 License
-
-This project is licensed under the MIT License - see [LICENSE.txt](LICENSE.txt) for details.
-
-### MIT License Summary
-You're free to:
-- ✅ Use commercially
-- ✅ Modify the code
-- ✅ Distribute copies
-- ✅ Include in your own projects
-
-You just need to:
-- ⚠️ Include the license
-- ⚠️ Include a copyright notice
-
-## 💬 Support & Community
-
-- **Issues**: [GitHub Issues](https://github.com/your-username/timeflow/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/your-username/timeflow/discussions)
-- **Wiki**: [Documentation Wiki](https://github.com/your-username/timeflow/wiki)
-
-## 🙏 Credits
-
-Built with:
-- [Electron](https://www.electronjs.org/) - Desktop app framework
-- [MySQL](https://www.mysql.com/) - Database
-- [Node.js](https://nodejs.org/) - Runtime
-
 ## 📈 Roadmap
 
 ### v1.1 (Coming Soon)
@@ -224,6 +189,6 @@ Built with:
 
 ---
 
-**Made with ❤️ by the TimeFlow community**
+**Made with ❤️ by the Shakoor**
 
 Questions? [Start a discussion](https://github.com/your-username/timeflow/discussions)

@@ -28,11 +28,11 @@
     "open-source"
   ],
   "dependencies": {
+    "electron-updater": "^6.8.3",
     "mysql2": "^3.18.2"
   },
   "devDependencies": {
     "electron": "35.7.5",
-    "electron-builder": "^24.6.4",
-    "electron-updater": "^6.8.3"
+    "electron-builder": "^24.13.3"
   }
 }

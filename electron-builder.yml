@@ -1,7 +1,7 @@
 appId: com.timeflow.app
 productName: TimeFlow
 directories:
-  buildResources: assets
+  # buildResources: assets  # Commented out to use default icons/resources
   output: dist
 
 files:
@@ -10,10 +10,10 @@ files:
       - package.json
       - main.js
       - preload.js
-    to: ''
   - database
   - renderer
-  - '!node_modules'
+  # Note: Do NOT add '!node_modules' here. 
+  # electron-builder will automatically include production dependencies.
   - '!dist'
   - '!.git'
   - '!.github'
@@ -25,54 +25,38 @@ win:
   target:
     - nsis
     - portable
-  certificateFile: null  # Set to your certificate path for code signing
-  certificatePassword: null
+  # certificateFile: null 
+  # certificatePassword: null
   signingHashAlgorithms:
     - sha256
-  sign: ./customSign.js  # Optional: custom signing script
 
 nsis:
-  # Installer wizard configuration
+  # Installer wizard configuration (This enables the Wizard)
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: TimeFlow
   
-  # Installer appearance
-  installerIcon: assets/icon.ico
-  uninstallerIcon: assets/icon.ico
-  installerHeaderIcon: assets/icon.ico
-  
   # License & EULA
-  licenseFile: LICENSE.txt
+  license: LICENSE.txt  # Fixed from licenseFile to license
   
-  # Wizard customization
-  installerSidebar: assets/installer-sidebar.bmp  # 164x314 image (optional)
-  installerHeader: assets/installer-header.bmp    # 150x57 image (optional)
-  
-  # Install hooks
-  include: installer.nsi  # Optional: custom NSIS script for advanced configuration
+  # Artifacts to generate
+  artifactName: TimeFlow-Setup-${version}.${ext} # Renamed to clearly see "Setup"
 
 # Auto-update configuration
 publish:
   provider: github
   owner: abdul-shakoor522
   repo: timeflow
-  #token: ${GH_TOKEN}  # Set via environment variable in CI/CD
-
-# Artifacts to generate
-artifactName: TimeFlow-${version}.${ext}
 
 # macOS (for future support)
 mac:
   target:
     - dmg
-  icon: assets/icon.icns
 
 # Linux (for future support)
 linux:
   target:
     - AppImage
     - deb
-  icon: assets/icon.png
